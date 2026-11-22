@@ -72,27 +72,43 @@ void main() {
 
     group('move operation', () {
       test('adds a move operation', () {
-        patchBody.addOperation(
-          PatchOps.move,
-          '/name/1',
-          value: '/name/0',
-        );
+        // RFC 6902 §4.4: "The operation object MUST contain a "from"
+        // member". It used to be sent as "value".
+        patchBody.addOperation(PatchOps.move, '/name/1', from: '/name/0');
 
-        expect(patchBody.operations, hasLength(1));
-        expect(patchBody.operations.first['op'], 'move');
+        expect(patchBody.operations.single, {
+          'op': 'move',
+          'from': '/name/0',
+          'path': '/name/1',
+        });
+      });
+
+      test('move without from throws', () {
+        expect(
+          () => patchBody.addOperation(PatchOps.move, '/name/1'),
+          throwsArgumentError,
+        );
       });
     });
 
     group('copy operation', () {
       test('adds a copy operation', () {
-        patchBody.addOperation(
-          PatchOps.copy,
-          '/name/1',
-          value: '/name/0',
-        );
+        // RFC 6902 §4.5: "The operation object MUST contain a "from"
+        // member". It used to be sent as "value".
+        patchBody.addOperation(PatchOps.copy, '/name/1', from: '/name/0');
 
-        expect(patchBody.operations, hasLength(1));
-        expect(patchBody.operations.first['op'], 'copy');
+        expect(patchBody.operations.single, {
+          'op': 'copy',
+          'from': '/name/0',
+          'path': '/name/1',
+        });
+      });
+
+      test('copy without from throws', () {
+        expect(
+          () => patchBody.addOperation(PatchOps.copy, '/name/1'),
+          throwsArgumentError,
+        );
       });
     });
 
@@ -181,11 +197,25 @@ void main() {
         expect(patchBody.operations.first.containsKey('value'), isFalse);
       });
 
-      test('explicit null value is not included', () {
-        // ignore: avoid_redundant_argument_values
+      test('explicit null value is sent as JSON null', () {
+        // RFC 6902 §4.1: add "MUST contain a "value" member"; null is a
+        // JSON value. It used to be dropped, leaving an invalid add.
         patchBody.addOperation(PatchOps.add, '/name', value: null);
 
-        expect(patchBody.operations.first.containsKey('value'), isFalse);
+        expect(patchBody.operations.single, {
+          'op': 'add',
+          'path': '/name',
+          'value': null,
+        });
+      });
+
+      test('add, replace and test without a value throw', () {
+        for (final op in [PatchOps.add, PatchOps.replace, PatchOps.test]) {
+          expect(
+            () => patchBody.addOperation(op, '/name'),
+            throwsArgumentError,
+          );
+        }
       });
     });
   });

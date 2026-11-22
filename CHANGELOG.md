@@ -1,5 +1,76 @@
 # fhir_at_rest
 
+## [0.14.0]
+
+Checked against the RESTful API page (http.html) of R4 4.0.1, R4B 4.3.0,
+R5 5.0.0 and the R6 build 6.0.0-snapshot1. R4 and R4B do not differ there;
+R5 and R6 add interactions, which are marked below. A server that lacks one
+answers with an error status.
+
+Breaking:
+
+* Query names and values are percent-encoded (RFC 3986, UTF-8). A `+` was
+  sent as itself and read as a space (`date=ge2020-01-01T00:00:00+05:00`);
+  an `&` split the value; a `#` cut the URL. `buildQuery()` now returns the
+  encoded text, so a `|` reads `%7C`.
+* POST search sends its parameters as `application/x-www-form-urlencoded`
+  form data in the body. It sent a JSON object, which the spec does not
+  allow.
+* POST operations send a Parameters resource (`body`), or form data, or an
+  empty body. They sent the URL parameters again as a JSON object that is
+  not a resource.
+* `Summary.none` is removed: `_summary` takes only true, false, text, count
+  and data.
+* `PatchBody.addOperation` takes `from` for move and copy (RFC 6902 requires
+  it; it was sent as `value`), sends `value: null` as JSON null, and throws
+  when a required member is missing.
+* `FhirPatchRequest.patchBody` is a `FhirPatch` (JSON Patch or FHIRPath
+  Patch). `id` on update, patch, delete and history, and `resourceType` on
+  delete, may be null.
+
+Added:
+
+* Compartment search, GET and POST (`compartment: FhirCompartment(...)`),
+  including `[base]/[C]/[id]/*` and, R5+, `[base]/[C]/[id]/_search`.
+* Type-level history `[base]/[type]/_history`.
+* Conditional update, patch and delete (`conditions:`); R5+ system-level
+  conditional delete `DELETE [base]?...`.
+* FHIRPath Patch (`FhirPathPatch`), and `PatchBody.toBinary()` for JSON
+  Patch in a transaction (R5+).
+* HEAD on every request that is a GET (`sendHeadRequest()`).
+* Paging: `bundleLink(bundle, BundleLinkRelation.next)` and `FhirUrlRequest`,
+  which fetches a server's link exactly as given.
+* Headers: `If-Match`, `If-None-Match` (`ETag`), `If-Modified-Since`,
+  `If-None-Exist`, `Prefer` (`return=`, `handling=`, `respond-async`), and
+  the R5+ client timezone header (`clientTimezoneValue`).
+* `FhirResponseHeaders`: Location (with the id and version it names), ETag
+  version, Last-Modified, Content-Location, Retry-After, X-Progress.
+* Asynchronous requests (R5+): `Prefer(respondAsync: true)`, then poll and
+  cancel the Content-Location with `FhirUrlRequest`.
+* R6 delete history and delete history version (`FhirDeleteHistoryRequest`).
+* HTTP dates: `formatHttpDate`, `parseHttpDate` (all three RFC 7231 forms).
+
+Fixed:
+
+* `parseResponse` reads a response with no body and a non-error status
+  (204, 304, 202, `return=minimal`, HEAD) as success; it was an error.
+* Building a read, capabilities or GET search request no longer changes the
+  `RestfulParameters` passed in (`_elements` and `mode` were added again on
+  every build, and search merged into the caller's object).
+* A batch or transaction Bundle with no entries is sent; it was refused.
+* A `_format` the caller sets is no longer followed by a second
+  `_format=json`.
+
+## [0.13.0]
+
+* One REST client package for every FHIR version: the request builders,
+  `RestfulParameters`, `PatchBody`, the enums and the response parsing from
+  `fhir_r4_at_rest` 0.12.0, reading resources through `fhir_node`. The
+  version bindings (`fhir_r4_at_rest`, `fhir_r5_at_rest`, `fhir_r6_at_rest`)
+  carry the generated search builders.
+* `parseResponse` answers a resource type the version does not know with an
+  error OperationOutcome instead of throwing.
+
 ## [0.12.0]
 
 * Updated dependencies

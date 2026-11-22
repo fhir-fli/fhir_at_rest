@@ -1,30 +1,28 @@
-/// SUMMARY Enum
-/// The client can request the server to return only a portion of the resources
-/// by using this parameter
-/// Defined here: https://www.hl7.org/fhir/search.html#summary
+/// The values of the `_summary` parameter.
+///
+/// The set is closed and the same in every version: http.html read, read
+/// verbatim 2026-11-21 in R4B, R5 and the R6 build, says `_summary` "can have
+/// the values true, false, text, count and data". The meanings below are
+/// from hl7.org/fhir/R4B/search.html, Summary.
 enum Summary {
-  /// Return only those elements marked as "summary" in the base definition of
-  /// the resource(s)
+  /// Return a limited subset of elements from the resource: the supported
+  /// elements marked as "summary" in the base definition
+  /// (ElementDefinition.isSummary).
   true_,
 
-  /// Return only the "text" element, the "id" element, and any resource
-  /// referenced from a "local" reference
+  /// Return all parts of the resource(s).
   false_,
 
-  /// Return only the "text" element, the "id" element, and any resource
-  /// referenced from a "local" reference
+  /// Return only the "text" element, the "id" element, the "meta" element,
+  /// and only top-level mandatory elements.
   text,
 
-  /// Return only a count of the matching resources, without returning the
-  /// actual matches
+  /// Search only: just return a count of the matching resources, without
+  /// returning the actual matches.
   count,
 
-  /// Return only the "id" element, meta, and security labels
-  data,
-
-  /// Return only the "id" element, meta, security labels, and the "text"
-  /// element
-  none;
+  /// Remove the text element.
+  data;
 
   @override
   String toString() {
@@ -39,8 +37,6 @@ enum Summary {
         return 'count';
       case Summary.data:
         return 'data';
-      case Summary.none:
-        return 'none';
     }
   }
 }

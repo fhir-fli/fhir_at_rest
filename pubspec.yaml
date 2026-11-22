@@ -1,6 +1,6 @@
 name: fhir_at_rest
-description: FHIR RESTful API client for every FHIR version. Request builders for read, search, create, update, patch, delete, history, capabilities, transaction, batch and operations; response parsing over the fhir_node reflection contract.
-version: 0.13.0
+description: FHIR RESTful API client for every FHIR version. Every interaction of the RESTful API page, with conditional, compartment, paging and header support.
+version: 0.14.0
 homepage: https://www.fhirfli.dev/
 repository: https://github.com/fhir-fli/fhir_at_rest
 issue_tracker: https://github.com/fhir-fli/fhir_at_rest/issues

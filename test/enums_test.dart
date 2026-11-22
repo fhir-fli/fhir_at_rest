@@ -61,8 +61,14 @@ void main() {
   });
 
   group('Summary enum', () {
-    test('has exactly 6 values', () {
-      expect(Summary.values, hasLength(6));
+    test('the values are exactly the five the spec names', () {
+      // http.html read (R4B, R5, R6 build, read verbatim 2026-11-21):
+      // _summary "can have the values true, false, text, count and data".
+      // There used to be a sixth, none, which no server knows.
+      expect(
+        Summary.values.map((s) => s.toString()).toList(),
+        ['true', 'false', 'text', 'count', 'data'],
+      );
     });
 
     test('toString returns correct strings', () {
@@ -71,7 +77,6 @@ void main() {
       expect(Summary.text.toString(), 'text');
       expect(Summary.count.toString(), 'count');
       expect(Summary.data.toString(), 'data');
-      expect(Summary.none.toString(), 'none');
     });
 
     test('all values round-trip via toString', () {
@@ -81,7 +86,6 @@ void main() {
         Summary.text: 'text',
         Summary.count: 'count',
         Summary.data: 'data',
-        Summary.none: 'none',
       };
       for (final entry in expected.entries) {
         expect(entry.key.toString(), entry.value);

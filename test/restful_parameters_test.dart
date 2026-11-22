@@ -18,7 +18,8 @@ void main() {
     test('addFormat adds _format parameter', () {
       final params = RestfulParameters().addFormat('application/fhir+json');
       expect(params.parameters['_format'], 'application/fhir+json');
-      expect(params.buildQuery(), '_format=application/fhir+json');
+      // A literal + in a query is read as a space; it goes as %2B.
+      expect(params.buildQuery(), '_format=application/fhir%2Bjson');
     });
 
     test('requestPretty adds _pretty=true', () {

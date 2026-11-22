@@ -1159,15 +1159,18 @@ void main() {
         headers: {'test': 'headers'},
       );
 
+      // http.html search, HTTP POST: "search parameters included as
+      // x-www-form-urlencoded content for the post", Content-Type
+      // application/x-www-form-urlencoded. The body used to be JSON.
       expect(
         request.buildUri().toString(),
-        'http://hapi.fhir.org/baseR4/Patient/_search?_format=json',
+        'http://hapi.fhir.org/baseR4/Patient/_search',
       );
 
       expect(
         request.buildHeaders(),
         {
-          'Content-Type': 'application/fhir+json',
+          'Content-Type': 'application/x-www-form-urlencoded',
           'Accept': 'application/fhir+json',
           'test': 'headers',
         },
@@ -1175,7 +1178,7 @@ void main() {
 
       expect(
         request.buildBody(),
-        '{"birthdate":"ge2010-01-01","_count":"10"}',
+        'birthdate=ge2010-01-01&_count=10&_format=json',
       );
     });
 
@@ -1475,7 +1478,11 @@ void main() {
       );
     });
 
-    test('batch request with missing entries', () {
+    test('batch request with no entries is sent', () {
+      // Bundle.entry is 0..*, and http.html Transaction Processing Rules
+      // (R6 build, read verbatim 2026-11-21): "It is not an error if the
+      // submitted bundle has no resources in it." The client used to refuse
+      // this Bundle.
       final emptyBundle = {
         'resourceType': 'Bundle',
         'type': 'batch',
@@ -1488,16 +1495,7 @@ void main() {
         headers: {'test': 'headers'},
       );
 
-      expect(
-        request.buildBody,
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            'Bundle must contain an "entry" array with items.',
-          ),
-        ),
-      );
+      expect(request.buildBody(), jsonEncode(emptyBundle));
     });
   });
 
@@ -1617,24 +1615,24 @@ void main() {
         headers: {'test': 'headers'},
       );
 
+      // http.html Summary table, (operation): "POST
+      // application/x-www-form-urlencoded form data". The parameters used
+      // to go both in the URL and as a JSON object that is not a resource.
       expect(
         request.buildUri().toString(),
-        r'http://hapi.fhir.org/baseR4/$everything?start=2020-01-01&end=2020-08-01&_format=json',
+        r'http://hapi.fhir.org/baseR4/$everything?_format=json',
       );
 
       expect(
         request.buildHeaders(),
         {
-          'Content-Type': 'application/fhir+json',
+          'Content-Type': 'application/x-www-form-urlencoded',
           'Accept': 'application/fhir+json',
           'test': 'headers',
         },
       );
 
-      expect(
-        request.buildBody(),
-        '{"start":"2020-01-01","end":"2020-08-01"}',
-      );
+      expect(request.buildBody(), 'start=2020-01-01&end=2020-08-01');
     });
   });
 

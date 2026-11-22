@@ -18,6 +18,20 @@ ReturnResults<R, R> parseResponse<R extends FhirNode>(
   ResourceModel<R> model,
   http.Response response,
 ) {
+  // No body is a complete answer when the status is not an error.
+  // http.html (R4B, R5, R6 build, read verbatim 2026-11-21): delete "should
+  // return either a 200 OK if the response contains a payload, or a 204 No
+  // Content with no response payload"; "Prefer: return=minimal ... asks to
+  // return no body"; conditional read SHALL accept "a 304 Not Modified";
+  // HEAD is the "same response as a GET, but with no body"; and a 202
+  // Accepted for an asynchronous request carries "Optionally, a
+  // OperationOutcome Resource in the body" (R5 async-bundle.html). What the
+  // server said is then in the headers: see FhirResponseHeaders.
+  if (response.body.trim().isEmpty) {
+    return response.statusCode < 400
+        ? ReturnResults<R, R>()
+        : _failure(model, response, 'The server answered with no body');
+  }
   final Object? json;
   try {
     json = jsonDecode(response.body);
