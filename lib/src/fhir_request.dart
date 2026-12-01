@@ -1,5 +1,3 @@
-// ignore_for_file: avoid_dynamic_calls
-
 import 'dart:convert';
 
 import 'package:fhir_at_rest/fhir_at_rest.dart';
@@ -272,8 +270,12 @@ class FhirUpdateRequest extends FhirRequest {
   /// `If-None-Match`.
   final ETag? ifNoneMatch;
 
-  /// Resource to update
-  final Map<String, dynamic> resource;
+  /// The resource to update,
+  /// as JSON text: `patient.toJsonString()`. Text, not a map, because a
+  /// Dart map holds a decimal as a `double` (`1.50` becomes `1.5`) and FHIR
+  /// requires the precision be kept
+  /// (https://hl7.org/fhir/R4B/datatypes.html#decimal). Sent as given.
+  final String resource;
 
   @override
   Uri buildUri() =>
@@ -294,7 +296,7 @@ class FhirUpdateRequest extends FhirRequest {
   };
 
   @override
-  String buildBody() => jsonEncode(resource);
+  String buildBody() => resource;
 
   @override
   Future<http.Response> sendRequest() {
@@ -512,8 +514,12 @@ class FhirCreateRequest extends FhirRequest {
   /// Resource type to create
   final String resourceType;
 
-  /// Resource to create
-  final Map<String, dynamic> resource;
+  /// The resource to create,
+  /// as JSON text: `patient.toJsonString()`. Text, not a map, because a
+  /// Dart map holds a decimal as a `double` (`1.50` becomes `1.5`) and FHIR
+  /// requires the precision be kept
+  /// (https://hl7.org/fhir/R4B/datatypes.html#decimal). Sent as given.
+  final String resource;
 
   /// The search that must find nothing for the create to happen.
   final RestfulParameters? ifNoneExist;
@@ -531,7 +537,7 @@ class FhirCreateRequest extends FhirRequest {
   }
 
   @override
-  String buildBody() => jsonEncode(resource);
+  String buildBody() => resource;
 
   @override
   Future<http.Response> sendRequest() {
@@ -764,7 +770,15 @@ class FhirCapabilitiesRequest extends FhirRequest with HeadRequest {
 /// request details (Bundle.entry.request)"; and (Transaction Processing
 /// Rules) "It is not an error if the submitted bundle has no resources in
 /// it", so an empty Bundle is sent.
-String _bundleBody(Map<String, dynamic> bundle) {
+///
+/// The checks read a decoded copy; [text] itself is what is sent, so its
+/// decimals keep their exact text.
+String _bundleBody(String text) {
+  final Object? decoded = jsonDecode(text);
+  if (decoded is! Map<String, dynamic>) {
+    throw const FormatException('A Bundle must be a JSON object.');
+  }
+  final bundle = decoded;
   if (bundle['resourceType'] != 'Bundle') {
     throw const FormatException(
       'Bundle must have "resourceType" set to "Bundle".',
@@ -781,7 +795,10 @@ String _bundleBody(Map<String, dynamic> bundle) {
     throw const FormatException('Bundle "entry" must be an array.');
   }
   for (final entry in (entries as List<dynamic>?) ?? const <dynamic>[]) {
-    final request = entry['request'] as Map<String, dynamic>?;
+    final request =
+        entry is Map<String, dynamic>
+            ? entry['request'] as Map<String, dynamic>?
+            : null;
     if (request == null) {
       throw const FormatException(
         'Each bundle entry must include a "request".',
@@ -798,7 +815,7 @@ String _bundleBody(Map<String, dynamic> bundle) {
       );
     }
   }
-  return jsonEncode(bundle);
+  return text;
 }
 
 /// 11. Transaction Request (POST): `POST [base]` with a transaction Bundle.
@@ -814,8 +831,12 @@ class FhirTransactionRequest extends FhirRequest {
     super.client,
   });
 
-  /// Bundle to send in the transaction
-  final Map<String, dynamic> bundle;
+  /// The Bundle to send in the transaction,
+  /// as JSON text: `bundle.toJsonString()`. Text, not a map, because a
+  /// Dart map holds a decimal as a `double` (`1.50` becomes `1.5`) and FHIR
+  /// requires the precision be kept
+  /// (https://hl7.org/fhir/R4B/datatypes.html#decimal). Sent as given.
+  final String bundle;
 
   @override
   Uri buildUri() => buildUriWithParams(base, parameters?.buildQuery());
@@ -842,8 +863,12 @@ class FhirBatchRequest extends FhirRequest {
     super.client,
   });
 
-  /// Bundle to send in the batch
-  final Map<String, dynamic> bundle;
+  /// The Bundle to send in the batch,
+  /// as JSON text: `bundle.toJsonString()`. Text, not a map, because a
+  /// Dart map holds a decimal as a `double` (`1.50` becomes `1.5`) and FHIR
+  /// requires the precision be kept
+  /// (https://hl7.org/fhir/R4B/datatypes.html#decimal). Sent as given.
+  final String bundle;
 
   @override
   Uri buildUri() => buildUriWithParams(base, parameters?.buildQuery());
@@ -907,8 +932,12 @@ class FhirOperationRequest extends FhirRequest with HeadRequest {
   /// Use POST request
   final bool usePost;
 
-  /// The POST body: a Parameters resource, or the single resource input.
-  final Map<String, dynamic>? body;
+  /// The POST body: a Parameters resource, or the single resource input,
+  /// as JSON text: `parameters.toJsonString()`. Text, not a map, because a
+  /// Dart map holds a decimal as a `double` (`1.50` becomes `1.5`) and FHIR
+  /// requires the precision be kept
+  /// (https://hl7.org/fhir/R4B/datatypes.html#decimal). Sent as given.
+  final String? body;
 
   bool get _formBody =>
       usePost &&
@@ -950,7 +979,7 @@ class FhirOperationRequest extends FhirRequest with HeadRequest {
   @override
   String? buildBody() {
     if (!usePost) return null;
-    if (body != null) return jsonEncode(body);
+    if (body != null) return body;
     if (_formBody) return parameters!.buildQuery();
     return '';
   }

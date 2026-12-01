@@ -1,5 +1,30 @@
 # fhir_at_rest
 
+## [0.15.0]
+
+A FHIR decimal keeps its exact text (`1.50` stays `1.50`) going out and
+coming in. https://hl7.org/fhir/R4B/datatypes.html#decimal: "Implementations
+SHALL handle decimal values in ways that preserve and respect the precision
+of the value as represented for presentation purposes". A Dart map holds a
+decimal as a `double`, so a map cannot carry it.
+
+Breaking:
+
+* `FhirCreateRequest.resource`, `FhirUpdateRequest.resource`,
+  `FhirTransactionRequest.bundle`, `FhirBatchRequest.bundle` and
+  `FhirOperationRequest.body` are the JSON text (`String`), not a map.
+  Pass `resource.toJsonString()` where you passed `resource.toJson()`.
+  The text is sent as given; a batch or transaction Bundle is still
+  checked before sending.
+
+Changed:
+
+* `parseResponse` builds the resource from the response text through the
+  model's `fromJsonText` (fhir_node 0.6.2), and an error outcome that
+  contains a resource is built through text too.
+* `PatchBody` and `FhirPathPatch` write with `fhirJsonEncode`, so a value
+  given as `FhirJsonNumber('1.50')` is sent as `1.50`.
+
 ## [0.14.0]
 
 Checked against the RESTful API page (http.html) of R4 4.0.1, R4B 4.3.0,

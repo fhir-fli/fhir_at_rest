@@ -15,8 +15,11 @@ Most apps depend on a version's binding instead of this package directly:
 re-exports this package and adds that version's typed search builders
 (`SearchPatient().family(...)`) and typed response parsing.
 
-Resources go in as JSON (`resource.toJson()`), and requests ask for
-`application/fhir+json`.
+Resources go in as JSON text (`resource.toJsonString()`), and requests ask
+for `application/fhir+json`. Text, not a map: a Dart map holds a decimal as
+a `double`, so `1.50` would be sent as `1.5`, and FHIR requires decimal
+precision be kept ([datatypes.html#decimal](https://hl7.org/fhir/R4B/datatypes.html#decimal)).
+Responses are read the same way: the version's model parses the body text.
 
 ## Say Hello!
 
@@ -101,7 +104,7 @@ FhirSearchRequest(
 FhirCreateRequest(
   base: base,
   resourceType: 'Observation',
-  resource: observation.toJson(),
+  resource: observation.toJsonString(),
   ifNoneExist: RestfulParameters()
     ..add('identifier', 'http://my-lab-system|123'),
 );
@@ -110,7 +113,7 @@ FhirCreateRequest(
 FhirUpdateRequest(
   base: base,
   resourceType: 'Observation',
-  resource: observation.toJson(),
+  resource: observation.toJsonString(),
   conditions: RestfulParameters()
     ..add('identifier', 'http://my-lab-system|123'),
 );
@@ -120,7 +123,7 @@ FhirUpdateRequest(
   base: base,
   resourceType: 'Patient',
   id: 'f001',
-  resource: patient.toJson(),
+  resource: patient.toJsonString(),
   ifMatch: const ETag.version('23'),
 );
 ```
@@ -167,7 +170,7 @@ FhirOperationRequest(
   resourceType: 'ValueSet',
   operation: 'expand',
   usePost: true,
-  body: parameters.toJson(),
+  body: parameters.toJsonString(),
 );
 ```
 

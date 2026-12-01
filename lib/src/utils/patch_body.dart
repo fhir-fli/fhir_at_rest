@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fhir_at_rest/fhir_at_rest.dart';
+import 'package:fhir_node/fhir_node.dart';
 
 /// A PATCH body. http.html patch (R4B 3.1.0.6, R5/R6 3.2.0.6, read verbatim
 /// 2026-11-21): "The body of a PATCH interaction SHALL be either: a JSON
@@ -73,7 +74,7 @@ class PatchBody implements FhirPatch {
 
   /// Convert operations to JSON
   @override
-  String toJson() => jsonEncode(operations);
+  String toJson() => fhirJsonEncode(() => operations);
 
   /// This JSON Patch inside a Binary, for a PATCH entry of a batch or
   /// transaction. http.html (R5/R6 3.2.0.6.2, Patch Using JSON Patch): "servers

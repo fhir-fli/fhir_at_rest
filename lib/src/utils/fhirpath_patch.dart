@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import 'package:fhir_at_rest/src/utils/patch_body.dart';
+import 'package:fhir_node/fhir_node.dart';
 
 /// A FHIRPath Patch: a Parameters resource of operations.
 ///
@@ -73,5 +72,5 @@ class FhirPathPatch implements FhirPatch {
   };
 
   @override
-  String toJson() => jsonEncode(toParameters());
+  String toJson() => fhirJsonEncode(toParameters);
 }
