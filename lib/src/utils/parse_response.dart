@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fhir_at_rest/src/utils/error_outcome.dart';
 import 'package:fhir_at_rest/src/utils/parse_request_result.dart';
 import 'package:fhir_at_rest/src/utils/return_results.dart';
 import 'package:fhir_node/fhir_node.dart';
@@ -41,9 +42,13 @@ ReturnResults<R, R> parseResponse<R extends FhirNode>(
   if (json is! Map<String, dynamic> || json['resourceType'] is! String) {
     return _failure(model, response, 'The body is not a FHIR resource');
   }
+  // The checks above read a decoded copy; the model builds the resource
+  // from the text itself, so a decimal keeps its exact text (`1.50`), which
+  // a Dart map cannot hold (datatypes.html#decimal: precision SHALL be
+  // preserved).
   final R resource;
   try {
-    resource = model.fromJson(json);
+    resource = model.fromJsonText(response.body);
   } on Object catch (e) {
     // The server's JSON is not ours: whatever the model rejects (an unknown
     // resourceType, a malformed element) is reported, not thrown.
@@ -56,14 +61,13 @@ ReturnResults<R, R> parseResponse<R extends FhirNode>(
   if (response.statusCode >= 400 && resource.fhirType != 'OperationOutcome') {
     return ReturnResults<R, R>(
       errorOperationOutcomes: <R>[
-        model.fromJson(
-          errorOperationOutcomeJson(
-            details: 'HTTP ${response.statusCode}',
-            diagnostics:
-                'The server answered an error status with a '
-                '${resource.fhirType}, contained here.',
-            contained: [model.toJson(resource)],
-          ),
+        errorOutcome(
+          model,
+          details: 'HTTP ${response.statusCode}',
+          diagnostics:
+              'The server answered an error status with a '
+              '${resource.fhirType}, contained here.',
+          contained: [resource],
         ),
       ],
     );
@@ -77,12 +81,11 @@ ReturnResults<R, R> _failure<R extends FhirNode>(
   String what,
 ) => ReturnResults<R, R>(
   errorOperationOutcomes: <R>[
-    model.fromJson(
-      errorOperationOutcomeJson(
-        details: 'HTTP ${response.statusCode}: $what',
-        diagnostics: response.body,
-        code: 'structure',
-      ),
+    errorOutcome(
+      model,
+      details: 'HTTP ${response.statusCode}: $what',
+      diagnostics: response.body,
+      code: 'structure',
     ),
   ],
 );

@@ -120,7 +120,10 @@ void main() {
               conditions:
                   RestfulParameters()
                     ..add('identifier', 'http://my-lab-system|123'),
-              resource: {'resourceType': 'Observation', 'status': 'final'},
+              resource: jsonEncode({
+                'resourceType': 'Observation',
+                'status': 'final',
+              }),
               client: c,
             ).sendRequest(),
       );
@@ -143,7 +146,7 @@ void main() {
               base: base,
               resourceType: 'Patient',
               id: 'f001',
-              resource: {'resourceType': 'Patient', 'id': 'f001'},
+              resource: jsonEncode({'resourceType': 'Patient', 'id': 'f001'}),
               ifMatch: const ETag.version('23'),
               client: c,
             ).sendRequest(),
@@ -157,7 +160,7 @@ void main() {
             base: base,
             resourceType: 'Patient',
             conditions: RestfulParameters()..add('identifier', 'a|1'),
-            resource: {'resourceType': 'Patient'},
+            resource: jsonEncode({'resourceType': 'Patient'}),
             ifNoneMatch: tag,
           ).buildHeaders()['If-None-Match'];
       expect(header(const ETag.version('7')), 'W/"7"');
@@ -170,7 +173,7 @@ void main() {
         () => FhirUpdateRequest(
           base: base,
           resourceType: 'Patient',
-          resource: resource,
+          resource: jsonEncode(resource),
         ),
         throwsArgumentError,
       );
@@ -180,7 +183,7 @@ void main() {
           resourceType: 'Patient',
           id: '1',
           conditions: RestfulParameters()..add('identifier', 'a|1'),
-          resource: resource,
+          resource: jsonEncode(resource),
         ),
         throwsArgumentError,
       );
@@ -397,7 +400,7 @@ void main() {
       final r = FhirCreateRequest(
         base: base,
         resourceType: 'Observation',
-        resource: {'resourceType': 'Observation'},
+        resource: jsonEncode({'resourceType': 'Observation'}),
         ifNoneExist:
             RestfulParameters()..add('identifier', 'http://my-lab-system|123'),
       );
@@ -488,7 +491,7 @@ void main() {
       final r = FhirCreateRequest(
         base: base,
         resourceType: 'Patient',
-        resource: {'resourceType': 'Patient'},
+        resource: jsonEncode({'resourceType': 'Patient'}),
         prefer: const Prefer(returnPreference: PreferReturn.minimal),
       );
       expect(r.buildHeaders()['Prefer'], 'return=minimal');
@@ -698,7 +701,7 @@ void main() {
               resourceType: 'ValueSet',
               operation: 'expand',
               usePost: true,
-              body: parameters,
+              body: jsonEncode(parameters),
               client: c,
             ).sendRequest(),
       );
@@ -712,7 +715,7 @@ void main() {
         () => FhirOperationRequest(
           base: base,
           operation: 'validate',
-          body: {'resourceType': 'Patient'},
+          body: jsonEncode({'resourceType': 'Patient'}),
         ),
         throwsArgumentError,
       );

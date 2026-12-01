@@ -1,3 +1,4 @@
+import 'package:fhir_at_rest/src/utils/error_outcome.dart';
 import 'package:fhir_at_rest/src/utils/return_results.dart';
 import 'package:fhir_node/fhir_node.dart';
 
@@ -133,16 +134,15 @@ ReturnResults<T, R> parseBundleForType<T, R extends FhirNode>(
 R incorrectResultType<T, R extends FhirNode>(
   ResourceModel<R> model,
   R result,
-) => model.fromJson(
-  errorOperationOutcomeJson(
-    code: 'structure',
-    contained: [model.toJson(result)],
-    diagnostics:
-        'This request returned a bundle, and should have been a $T '
-        'but is a ${result.fhirType}. The resource is contained '
-        'in this new and locally created OperationOutcome for '
-        'troubleshooting purposes',
-  ),
+) => errorOutcome(
+  model,
+  code: 'structure',
+  contained: [result],
+  diagnostics:
+      'This request returned a bundle, and should have been a $T '
+      'but is a ${result.fhirType}. The resource is contained '
+      'in this new and locally created OperationOutcome for '
+      'troubleshooting purposes',
 );
 
 /// Returns true if the OperationOutcome is informational: its first
